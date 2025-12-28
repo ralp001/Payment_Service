@@ -1,0 +1,27 @@
+version: '3.8'
+services:
+  payment-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=YourStrong@Password123
+    ports:
+      - "1433:1433"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"   # Broker port
+      - "15672:15672" # Dashboard port (Guest/Guest)
+
+  payment-api:
+    build: .
+    ports:
+      - "5000:8080"
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=payment-db;Database=PaymentDb;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=True
+      - RabbitMq__Host=rabbitmq
+      - Paystack__SecretKey=${PAYSTACK_SECRET}
+    depends_on:
+      - payment-db
+      - rabbitmq
